@@ -1,15 +1,97 @@
-# Django on AWS EKS (Terraform + Helm + Argo CD)
+# Django on AWS EKS — DevOps Final Project
 
-Фінальний DevOps-проєкт: розгортання Django-застосунку в кластері AWS EKS із модульною інфраструктурою на Terraform, CI у Jenkins та GitOps-доставкою через Argo CD.
+Фінальний DevOps-проєкт із розгортання Django-застосунку в кластері AWS EKS із використанням модульної інфраструктури Terraform, CI у Jenkins, Helm-чарту та GitOps-доставки через Argo CD.
+
+> **Поточний статус:** конфігурація підготовлена та перевірена локально (без запущених платних ресурсів AWS). Реальні URI ECR, endpoint RDS та Kubernetes `Secret` підставляються під час хмарного прогону.
+
+## Архітектура та компоненти
+
+- **Terraform IaC** — модулі `s3-backend`, `vpc`, `ecr`, `rds`, `eks`, `jenkins`, `argo_cd` (з узгодженими провайдерами в корені та `required_providers` у модулях).
+- **Helm Chart (`charts/django-app`)** — `Deployment`, `Service`, `ConfigMap`, `HPA` (з `livenessProbe` / `readinessProbe` на `/health/` та підключенням `secretRef`).
+- **Django Application (`Django/`)** — код застосунку, `Dockerfile`, `Jenkinsfile`, `docker-compose.yaml`.
+- **CI/CD та GitOps** — збірка/пуш образу в ECR через Jenkins і синхронізація стану в кластері через Argo CD.
 
 ## Структура репозиторію
-- `terraform/` (або поточна коренева IaC-директорія) — модулі `s3-backend`, `vpc`, `ecr`, `rds`, `eks`, `jenkins`, `argo_cd`
-- `charts/django-app/` — Helm-чарт застосунку (`Deployment`, `Service`, `ConfigMap`, `HPA`)
-- `django/` — вихідний код, `Dockerfile` та healthcheck (`/health/`)
 
+```text
+Project/
+├── main.tf
+├── backend.tf
+├── outputs.tf
+├── .gitignore
+├── .gitattributes
+├── README.md
+├── modules/
+│   ├── s3-backend/
+│   ├── vpc/
+│   ├── ecr/
+│   ├── eks/
+│   ├── rds/
+│   ├── jenkins/
+│   └── argo_cd/
+├── charts/
+│   └── django-app/
+│       ├── Chart.yaml
+│       ├── values.yaml
+│       └── templates/
+│           ├── configmap.yaml
+│           ├── deployment.yaml
+│           ├── service.yaml
+│           └── hpa.yaml
+└── Django/
+    ├── app/
+    ├── Dockerfile
+    ├── Jenkinsfile
+    └── docker-compose.yaml
+
+```
 ## Локальна перевірка (без AWS)
 ```powershell
 terraform fmt -recursive
 terraform validate
+
+
 helm lint .\charts\django-app
-helm template django-app .\charts\django-app --set image.tag=local
+helm template django-app .\charts\django-app `
+  --set image.repository=local/django-app `
+  --set image.tag=local `
+  --set env.DB_HOST=localhost
+helm install --dry-run=client --debug django-app .\charts\django-app
+```
+## Етапи розгортання в AWS (коли готові до хмарного прогону)
+**Ініціалізація та змінні**
+```powershell
+terraform init
+terraform validate
+```
+**Розгортання інфраструктури**
+```powershell
+terraform apply
+```
+**Перевірка стану ресурсів**
+```powershell
+kubectl get all -n jenkins
+kubectl get all -n argocd
+kubectl get all -n monitoring
+```
+
+**Перевірка доступності (port-forward)**
+# Jenkins
+```powershell
+kubectl port-forward svc/jenkins 8080:8080 -n jenkins
+```
+# Argo CD
+```powershell
+kubectl port-forward svc/argocd-server 8081:443 -n argocd
+```
+# Grafana (моніторинг)
+```powershell
+kubectl port-forward svc/grafana 3000:80 -n monitoring
+```
+## Секрети та конфігурація
+**Паролі та ключі** (SECRET_KEY, DB_USER, DB_PASSWORD) не комітяться в репозиторій.
+**У кластері має існувати Secret** з іменем із charts/django-app/values.yaml (secretName, за замовчуванням django-app-secret).
+
+## Очищення ресурсів (ВАЖЛИВО)
+
+Після перевірки роботи в AWS обов'язково виконайте terraform destroy, щоб уникнути зайвих витрат. Враховуйте, що повне видалення інфраструктури може зачепити S3-бакет і DynamoDB-таблицю для Terraform state, тому перед повторним запуском потрібно буде відновити/перестворити бекенд.
