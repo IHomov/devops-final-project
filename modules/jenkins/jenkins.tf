@@ -1,8 +1,13 @@
+resource "kubernetes_namespace" "jenkins" {
+  metadata {
+    name = var.namespace
+  }
+}
 resource "helm_release" "jenkins" {
   name             = "jenkins"
   repository       = "https://charts.jenkins.io"
   chart            = "jenkins"
-  version          = var.chart_version
+  version = var.chart_version != "" ? var.chart_version : null
   namespace        = kubernetes_namespace.jenkins.metadata[0].name
   create_namespace = false
 
@@ -15,7 +20,9 @@ resource "helm_release" "jenkins" {
         }
       } : {}
       controller = {
-        adminPassword = var.admin_password
+        admin = {
+          password = var.admin_password
+        }
         JCasC = {
           enabled = true
           defaultConfig = true

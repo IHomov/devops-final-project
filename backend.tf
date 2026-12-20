@@ -14,14 +14,18 @@ terraform {
       source  = "hashicorp/kubernetes"
       version = "~> 2.27"
     }
+    tls = {
+      source  = "hashicorp/tls"
+      version = "~> 4.0"
+    }
   }
 
-  # Розкоментуйте після створення S3 та DynamoDB і виконайте: terraform init -migrate-state
-  # backend "s3" {
-  #   bucket         = "REPLACE_WITH_TFSTATE_BUCKET"
-  #   key            = "final-project/terraform.tfstate"
-  #   region         = "eu-central-1"
-  #   dynamodb_table = "REPLACE_WITH_LOCK_TABLE"
-  #   encrypt        = true
-  # }
+
+  backend "s3" {
+    bucket         = "devops-final-tfstate-ihomov-2026"
+    key            = "final-project/terraform.tfstate"
+    region         = "eu-central-1"
+    dynamodb_table = "terraform-locks-ihomov"
+    encrypt        = true
+  }
 }

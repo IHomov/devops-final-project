@@ -95,3 +95,11 @@ kubectl port-forward svc/grafana 3000:80 -n monitoring
 ## Очищення ресурсів (ВАЖЛИВО)
 
 Після перевірки роботи в AWS обов'язково виконайте terraform destroy, щоб уникнути зайвих витрат. Враховуйте, що повне видалення інфраструктури може зачепити S3-бакет і DynamoDB-таблицю для Terraform state, тому перед повторним запуском потрібно буде відновити/перестворити бекенд.
+
+![Kubernetes pods django-app running 1/1 in default namespace](assets/image-1.png)
+
+*Перевірка подів `django-app` у кластері EKS (`1/1 Running`, `0` рестартів).*
+
+![Argo CD django-app status Healthy and Synced](assets/image.png)
+
+*Стан застосунку `django-app` в Argo CD (`Healthy` / `Synced`, гілка `final-project`, шлях `charts/django-app`).*

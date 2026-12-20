@@ -4,7 +4,8 @@ serviceAccount:
   annotations: {}
 
 controller:
-  adminUser: "admin"
+  admin:
+    username: "admin"
   installPlugins:
     - kubernetes:latest
     - workflow-aggregator:latest
@@ -23,21 +24,7 @@ controller:
     limits:
       cpu: "1000m"
       memory: "1536Mi"
-  JCasC:
-    enabled: true
-    configScripts:
-      credentials: |
-        credentials:
-          system:
-            domainCredentials:
-              - credentials:
-                  - string:
-                      scope: GLOBAL
-                      id: "github-token"
-                      description: "GitHub token for Jenkins"
-                      secret: "${GITHUB_TOKEN}"
-
 persistence:
   enabled: true
   size: 10Gi
-  storageClass: gp3
+  storageClass: gp2

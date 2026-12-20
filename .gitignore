@@ -12,6 +12,7 @@ override.tf.json
 .terraformrc
 terraform.rc
 
+
 # Локальні змінні та секрети 
 *.tfvars
 !*.tfvars.example
@@ -23,6 +24,7 @@ terraform.rc
 .env
 .env.*
 !.env.example
+terraform.tfvars
 secrets/
 
 # Helm / Kubernetes / Argo CD

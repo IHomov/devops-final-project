@@ -1,0 +1,78 @@
+pipeline {
+    agent {
+        kubernetes {
+            yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  containers:
+  - name: kaniko
+    image: gcr.io/kaniko-project/executor:debug
+    command:
+    - /busybox/cat
+    tty: true
+  - name: git
+    image: alpine/git:latest
+    command:
+    - /bin/cat
+    tty: true
+'''
+        }
+    }
+
+    environment {
+        AWS_REGION      = "us-west-2"
+        ECR_REGISTRY    = "578417824941.dkr.ecr.us-west-2.amazonaws.com"
+        ECR_REPO        = "django-app"
+        GITOPS_REPO_URL = "https://github.com/IHomov/lesson-9-Agro-CD.git"
+        GITOPS_BRANCH   = "lesson-8-9"
+        VALUES_FILE     = "charts/django-app/values.yaml"
+    }
+
+    stages {
+        stage('Build & Push with Kaniko') {
+            steps {
+                script {
+                    def imageTag = "build-${env.BUILD_NUMBER}-${env.GIT_COMMIT.take(7)}"
+                    env.IMAGE_TAG = imageTag
+                    def fullImage = "${env.ECR_REGISTRY}/${env.ECR_REPO}:${imageTag}"
+
+                    container('kaniko') {
+                        sh """
+                        mkdir -p /kaniko/.docker
+                        echo "{\\"credsStore\\":\\"ecr-login\\"}" > /kaniko/.docker/config.json
+                        /kaniko/executor \\
+                          --context=${env.WORKSPACE} \\
+                          --dockerfile=${env.WORKSPACE}/Dockerfile \\
+                          --destination=${fullImage}
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('Update Helm Values in GitOps Repo') {
+            steps {
+                container('git') {
+                    withCredentials([usernamePassword(credentialsId: 'github-pat', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_PASS')]) {
+                        sh """
+                        set -e
+                        git config --global user.name "Jenkins CI"
+                        git config --global user.email "jenkins@example.com"
+
+                        CLEAN_URL=\$(echo "${env.GITOPS_REPO_URL}" | sed "s#https://##")
+                        rm -rf gitops-repo
+                        git clone -b "${env.GITOPS_BRANCH}" "https://\${GIT_USER}:\${GIT_PASS}@\${CLEAN_URL}" gitops-repo
+
+                        cd gitops-repo
+                        sed -i "s|tag:.*|tag: \\"${env.IMAGE_TAG}\\"|" "${env.VALUES_FILE}"
+                        git add "${env.VALUES_FILE}"
+                        git commit -m "chore: update django-app image tag to ${env.IMAGE_TAG}"
+                        git push origin "${env.GITOPS_BRANCH}"
+                        """
+                    }
+                }
+            }
+        }
+    }
+}

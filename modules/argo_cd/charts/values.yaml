@@ -1,9 +1,13 @@
 repo:
-  url: "https://github.com/example/repo.git"
+  url: "https://github.com/IHomov/devops-final-project.git"
   name: "final-project-repo"
 
 app:
   name: "django-app"
   namespace: "default"
   targetRevision: "final-project"
-  path: "Project/charts/django-app"
+  path: "charts/django-app"
+repository:
+  url: ""
+  username: ""
+  password: ""

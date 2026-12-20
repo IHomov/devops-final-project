@@ -17,3 +17,7 @@ server:
     limits:
       cpu: "500m"
       memory: "512Mi"
+repository:
+  url: ""
+  username: ""
+  password: ""

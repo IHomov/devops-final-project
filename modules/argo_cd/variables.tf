@@ -37,5 +37,5 @@ variable "target_revision" {
 
 variable "app_path" {
   type    = string
-  default = "Project/charts/django-app"
+  default = "charts/django-app"
 }

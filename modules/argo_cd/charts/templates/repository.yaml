@@ -1,4 +1,6 @@
-{{- if .Values.repository.url }}
+{{- $repo := .Values.repository | default dict -}}
+{{- $repoUrl := index $repo "url" | default "" -}}
+{{- if $repoUrl }}
 apiVersion: v1
 kind: Secret
 metadata:
@@ -8,11 +10,13 @@ metadata:
     argocd.argoproj.io/secret-type: repository
 stringData:
   type: git
-  url: {{ .Values.repository.url | quote }}
-  {{- if .Values.repository.username }}
-  username: {{ .Values.repository.username | quote }}
+  url: {{ $repoUrl | quote }}
+  {{- $repoUser := index $repo "username" | default "" -}}
+  {{- if $repoUser }}
+  username: {{ $repoUser | quote }}
   {{- end }}
-  {{- if .Values.repository.password }}
-  password: {{ .Values.repository.password | quote }}
+  {{- $repoPass := index $repo "password" | default "" -}}
+  {{- if $repoPass }}
+  password: {{ $repoPass | quote }}
   {{- end }}
 {{- end }}
