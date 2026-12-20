@@ -1,3 +1,8 @@
+serviceAccount:
+  create: true
+  name: jenkins
+  annotations: {}
+
 controller:
   adminUser: "admin"
   installPlugins:
@@ -6,6 +11,9 @@ controller:
     - git:latest
     - docker-workflow:latest
     - amazon-ecr:latest
+    - configuration-as-code:latest
+    - job-dsl:latest
+    - ws-cleanup:latest
   serviceType: ClusterIP
   servicePort: 8080
   resources:
@@ -15,7 +23,21 @@ controller:
     limits:
       cpu: "1000m"
       memory: "1536Mi"
-  persistence:
+  JCasC:
     enabled: true
-    size: 10Gi
-    storageClass: gp3
+    configScripts:
+      credentials: |
+        credentials:
+          system:
+            domainCredentials:
+              - credentials:
+                  - string:
+                      scope: GLOBAL
+                      id: "github-token"
+                      description: "GitHub token for Jenkins"
+                      secret: "${GITHUB_TOKEN}"
+
+persistence:
+  enabled: true
+  size: 10Gi
+  storageClass: gp3

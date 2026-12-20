@@ -35,3 +35,15 @@ variable "values_file" {
   type    = string
   default = ""
 }
+
+variable "jenkins_role_arn" {
+  type    = string
+  default = ""
+}
+
+variable "github_token" {
+  type      = string
+  default   = ""
+  sensitive = true
+}
+

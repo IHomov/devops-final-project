@@ -1,11 +1,18 @@
+{{- if .Values.repository.url }}
 apiVersion: v1
 kind: Secret
 metadata:
-  name: {{ .Values.repo.name }}
+  name: repo-django-app
   namespace: argocd
   labels:
     argocd.argoproj.io/secret-type: repository
-type: Opaque
 stringData:
   type: git
-  url: {{ .Values.repo.url | quote }}
+  url: {{ .Values.repository.url | quote }}
+  {{- if .Values.repository.username }}
+  username: {{ .Values.repository.username | quote }}
+  {{- end }}
+  {{- if .Values.repository.password }}
+  password: {{ .Values.repository.password | quote }}
+  {{- end }}
+{{- end }}
