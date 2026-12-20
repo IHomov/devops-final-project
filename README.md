@@ -103,3 +103,16 @@ kubectl port-forward svc/grafana 3000:80 -n monitoring
 ![Argo CD django-app status Healthy and Synced](assets/image.png)
 
 *Стан застосунку `django-app` в Argo CD (`Healthy` / `Synced`, гілка `final-project`, шлях `charts/django-app`).*
+
+## Ланцюжок 
+```text
+CI/CD та GitOps: код у Django/ → збірка образу в ECR (eu-central-1) → оновлення тегу в charts/django-app/values.yaml у гілці final-project → синхронізація в Argo CD (Healthy / Synced) → запуск у EKS (1/1 Running).
+```
+## Ланцюжок конфігу та перевірки: 
+```text
+ConfigMap (django-app-config) і Secret (django-app-secret) → логи Gunicorn → перевірка /health/ (наприклад, через port-forward).
+```
+### Моніторинг (CloudWatch, `eu-central-1`)
+Метрики інфраструктури (EC2/AutoScaling, RDS, EKS, NAT Gateway) зафіксовані на момент перевірки перед зупинкою/очищенням ресурсів.
+
+![alt text](assets/metrics.png)
