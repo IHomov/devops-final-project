@@ -2,14 +2,14 @@
 
 Фінальний DevOps-проєкт із розгортання Django-застосунку в кластері AWS EKS із використанням модульної інфраструктури Terraform, CI у Jenkins, Helm-чарту та GitOps-доставки через Argo CD.
 
-> **Поточний статус:** конфігурація підготовлена та перевірена локально (без запущених платних ресурсів AWS). Реальні URI ECR, endpoint RDS та Kubernetes `Secret` підставляються під час хмарного прогону.
+> **Статус:** конфігурація перевірена локально та проходила хмарну перевірку в регіоні `eu-central-1`. Реальні URI ECR, endpoint RDS та Kubernetes `Secret` підставляються під час розгортання; після фіксації доказів інфраструктура очищається для контролю витрат.
 
 ## Архітектура та компоненти
 
 - **Terraform IaC** — модулі `s3-backend`, `vpc`, `ecr`, `rds`, `eks`, `jenkins`, `argo_cd` (з узгодженими провайдерами в корені та `required_providers` у модулях).
 - **Helm Chart (`charts/django-app`)** — `Deployment`, `Service`, `ConfigMap`, `HPA` (з `livenessProbe` / `readinessProbe` на `/health/` та підключенням `secretRef`).
 - **Django Application (`Django/`)** — код застосунку, `Dockerfile`, `Jenkinsfile`, `docker-compose.yaml`.
-- **CI/CD та GitOps** — збірка/пуш образу в ECR через Jenkins і синхронізація стану в кластері через Argo CD.
+- **CI/CD та GitOps** — збірка/пуш образу в ECR через Jenkins і синхронізація стану в кластері через Argo CD (гілка `final-project`).
 
 ## Структура репозиторію
 
@@ -44,6 +44,7 @@ Project/
     ├── Jenkinsfile
     └── docker-compose.yaml
 
+
 ```
 ## Локальна перевірка (без AWS)
 ```powershell
@@ -58,8 +59,8 @@ helm template django-app .\charts\django-app `
   --set env.DB_HOST=localhost
 helm install --dry-run=client --debug django-app .\charts\django-app
 ```
-## Етапи розгортання в AWS (коли готові до хмарного прогону)
-**Ініціалізація та змінні**
+## Етапи розгортання в AWS
+**Ініціалізація та валідація**
 ```powershell
 terraform init
 terraform validate
@@ -76,25 +77,28 @@ kubectl get all -n monitoring
 ```
 
 **Перевірка доступності (port-forward)**
-# Jenkins
 ```powershell
-kubectl port-forward svc/jenkins 8080:8080 -n jenkins
-```
-# Argo CD
-```powershell
-kubectl port-forward svc/argocd-server 8081:443 -n argocd
-```
-# Grafana (моніторинг)
-```powershell
-kubectl port-forward svc/grafana 3000:80 -n monitoring
+Jenkins: kubectl port-forward svc/jenkins 8080:8080 -n jenkins
+
+Argo CD: kubectl port-forward svc/argocd-server 8081:443 -n argocd
+
+Grafana (моніторинг): kubectl port-forward svc/grafana 3000:80 -n monitoring
 ```
 ## Секрети та конфігурація
-**Паролі та ключі** (SECRET_KEY, DB_USER, DB_PASSWORD) не комітяться в репозиторій.
-**У кластері має існувати Secret** з іменем із charts/django-app/values.yaml (secretName, за замовчуванням django-app-secret).
+```powershell
+Паролі та ключі(SECRET_KEY, DB_USER, DB_PASSWORD) не комітяться в репозиторій.
+У кластері має існувати Secret з іменем із charts/django-app/values.yaml (secretName, за замовчуванням django-app-secret).
+```
+## Перевірка, GitOps та моніторинг
+```powershell
+1. CI/CD та GitOps: код у Django/ → збірка образу в ECR (eu-central-1) → оновлення тегу в charts/django-app/values.yaml у гілці final-project → синхронізація в Argo CD (Healthy / Synced) → запуск у EKS (1/1 Running).
+2. Конфігурація та перевірка: ConfigMap (django-app-config) і Secret (django-app-secret) → логи Gunicorn → перевірка /health/ (наприклад, через port-forward).
 
-## Очищення ресурсів (ВАЖЛИВО)
+Перевірка подів django-app у кластері EKS (1/1 Running, 0 рестартів).
 
-Після перевірки роботи в AWS обов'язково виконайте terraform destroy, щоб уникнути зайвих витрат. Враховуйте, що повне видалення інфраструктури може зачепити S3-бакет і DynamoDB-таблицю для Terraform state, тому перед повторним запуском потрібно буде відновити/перестворити бекенд.
+Стан застосунку django-app в Argo CD (Healthy / Synced, гілка final-project, шлях charts/django-app).
+```
+
 
 ![Kubernetes pods django-app running 1/1 in default namespace](assets/image-1.png)
 
@@ -104,15 +108,14 @@ kubectl port-forward svc/grafana 3000:80 -n monitoring
 
 *Стан застосунку `django-app` в Argo CD (`Healthy` / `Synced`, гілка `final-project`, шлях `charts/django-app`).*
 
-## Ланцюжок 
-```text
-CI/CD та GitOps: код у Django/ → збірка образу в ECR (eu-central-1) → оновлення тегу в charts/django-app/values.yaml у гілці final-project → синхронізація в Argo CD (Healthy / Synced) → запуск у EKS (1/1 Running).
-```
-## Ланцюжок конфігу та перевірки: 
-```text
-ConfigMap (django-app-config) і Secret (django-app-secret) → логи Gunicorn → перевірка /health/ (наприклад, через port-forward).
-```
-### Моніторинг (CloudWatch, `eu-central-1`)
+## Моніторинг (CloudWatch, eu-central-1)
+```powershell
 Метрики інфраструктури (EC2/AutoScaling, RDS, EKS, NAT Gateway) зафіксовані на момент перевірки перед зупинкою/очищенням ресурсів.
-
+```
 ![alt text](assets/metrics.png)
+
+
+
+## Очищення ресурсів (ВАЖЛИВО)
+
+Після перевірки роботи в AWS обов'язково виконайте terraform destroy, щоб уникнути зайвих витрат. Враховуйте, що повне видалення інфраструктури може зачепити S3-бакет і DynamoDB-таблицю для Terraform state, тому перед повторним запуском потрібно буде відновити/перестворити бекенд.
