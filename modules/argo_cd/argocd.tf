@@ -11,7 +11,12 @@ resource "helm_release" "argocd" {
   version          = var.chart_version != "" ? var.chart_version : null
   namespace        = kubernetes_namespace.argocd.metadata[0].name
   create_namespace = false
+
+  values = [
+    file("${path.module}/values.yaml")
+  ]
 }
+
 
 resource "helm_release" "argocd_apps" {
   name       = "argocd-apps"

@@ -188,3 +188,40 @@ terraform output
 ```
 
 > **Примітка щодо здачі/безпеки:** після успішної міграції локальний `terraform.tfstate` (якщо він не в `.gitignore`) не варто комітити в Git. Для HPA в `charts/django-app/values.yaml` залишається `autoscaling.enabled: false` (задокументовано в обмеженнях).
+
+
+## Архітектура
+
+```text
+GitHub Repo (Django + Helm + Terraform)
+   ├── Jenkins (CI: build & push) ──► AWS ECR (eu-central-1)
+   └── Argo CD (CD: sync) ─────────► AWS EKS (django-app, monitoring, argocd, jenkins)
+                                           │
+                                           ▼
+                                   AWS RDS (PostgreSQL)
+
+Terraform state: S3 + DynamoDB (bootstrap через module.s3_backend)
+```
+
+## Змінні перед `terraform apply`
+Обов'язково задай (через `terraform.tfvars` або `TF_VAR_*`):
+- `db_password` — пароль майстер-користувача RDS
+- `jenkins_admin_password` — пароль адміна Jenkins
+- `grafana_admin_password` — пароль адміна Grafana
+- `tfstate_bucket_name`, `tfstate_lock_table_name` — якщо передаєш у `module.s3_backend` / backend
+- За потреби: `github_token`, `argocd_repo_url`, `jenkins_role_arn`
+
+## Створення Kubernetes Secret
+```bash
+kubectl create secret generic django-app-secret \
+  -n <namespace> \
+  --from-literal=SECRET_KEY='<django-secret-key>' \
+  --from-literal=DB_PASSWORD='<rds-password>'
+```
+
+## Доступ до Argo CD (port-forward)
+Реліз називається `argo-cd`, тому ім'я сервісу може відрізнятися від `argocd-server` — спочатку перевір його:
+```bash
+kubectl get svc -n argocd
+kubectl port-forward svc/argo-cd-argocd-server -n argocd 8080:443
+```
