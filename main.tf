@@ -116,3 +116,11 @@ module "monitoring" {
   source                 = "./modules/monitoring"
   grafana_admin_password = var.grafana_admin_password
 }
+
+module "s3_backend" {
+  source = "./modules/s3-backend"
+
+  bucket_name     = var.tfstate_bucket_name
+  lock_table_name = var.tfstate_lock_table_name
+  tags            = var.tags
+}

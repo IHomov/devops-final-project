@@ -186,3 +186,23 @@ variable "grafana_admin_password" {
   type      = string
   sensitive = true
 }
+
+variable "tfstate_bucket_name" {
+  type        = string
+  description = "Назва S3-бакета для Terraform state"
+  default     = ""
+}
+
+variable "tfstate_lock_table_name" {
+  type        = string
+  description = "Назва DynamoDB-таблиці для блокування state"
+  default     = ""
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Теги для ресурсів"
+  default = {
+    Project = "django-eks"
+  }
+}

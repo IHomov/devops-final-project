@@ -131,3 +131,60 @@ DJANGO_SECRET_KEY передається через змінні оточенн�
 - **GitOps branch push access:** Облікові дані або deploy-ключ, що використовуються на етапі `Update Helm Values in GitOps Repo`, повинні мати права на `push` у цільову гілку GitOps-репозиторію (наприклад, `final-project`).
 
 - **HPA реалізований** у charts/django-app/templates/hpa.yaml, вимкнений за замовчуванням і потребує metrics-server + resources.requests.cpu у Deployment для активації.
+
+## Перший запуск (Bootstrap S3 Backend та міграція state)
+
+Оскільки блок `backend "s3"` у Terraform не приймає змінні або виходи модулів, S3-бакет і DynamoDB-таблицю для lock спочатку створюються через `module.s3_backend`, і лише після цього підключається remote state.
+
+### 1. Початкова ініціалізація (локальний state)
+Переконайтеся, що на першому кроці блок `backend "s3"` тимчасово закоментований (або ще не доданий):
+
+```bash
+terraform init
+```
+
+### 2. Створення S3-бакета та DynamoDB-таблиці (bootstrap)
+Створіть лише модуль `s3_backend`, передавши назви бакета, таблиці блокування та теги:
+
+```bash
+terraform apply -target=module.s3_backend
+```
+
+Перевірте створені значення через outputs:
+
+```bash
+terraform output s3_bucket_name
+terraform output dynamodb_table_name
+```
+
+### 3. Увімкнення remote state та міграція
+Додайте/розкоментуйте `backend "s3"` у конфігурації провайдера (наприклад, у `providers.tf` або `backend.tf`), підставивши значення з попереднього кроку:
+
+```hcl
+terraform {
+  backend "s3" {
+    bucket         = "<s3_bucket_name>"
+    key            = "django-eks/terraform.tfstate"
+    region         = "eu-central-1"
+    dynamodb_table = "<dynamodb_table_name>"
+    encrypt        = true
+  }
+}
+```
+
+Виконайте міграцію локального `terraform.tfstate` у S3 (на запит підтвердіть копіювання `yes`):
+
+```bash
+terraform init -migrate-state
+```
+
+### 4. Повне розгортання та перевірка outputs
+Після перенесення state застосуйте решту інфраструктури та звірити ключові виходи:
+
+```bash
+terraform validate
+terraform apply
+terraform output
+```
+
+> **Примітка щодо здачі/безпеки:** після успішної міграції локальний `terraform.tfstate` (якщо він не в `.gitignore`) не варто комітити в Git. Для HPA в `charts/django-app/values.yaml` залишається `autoscaling.enabled: false` (задокументовано в обмеженнях).
