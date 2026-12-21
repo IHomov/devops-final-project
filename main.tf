@@ -112,4 +112,7 @@ module "argo_cd" {
   app_path               = var.argocd_app_path
 }
 
-
+module "monitoring" {
+  source                 = "./modules/monitoring"
+  grafana_admin_password = var.grafana_admin_password
+}

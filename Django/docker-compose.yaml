@@ -4,5 +4,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      DEBUG: "True"
-      ALLOWED_HOSTS: "*"
+      DJANGO_DEBUG: "True"
+      DJANGO_ALLOWED_HOSTS: "*"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+

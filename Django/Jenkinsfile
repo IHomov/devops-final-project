@@ -54,7 +54,7 @@ spec:
         stage('Update Helm Values in GitOps Repo') {
             steps {
                 container('git') {
-                    withCredentials([usernamePassword(credentialsId: 'github-pat', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_PASS')]) {
+                    withCredentials([usernamePassword(credentialsId: 'github-token', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_PASS')]) {
                         sh """
                         set -e
                         git config --global user.name "Jenkins CI"

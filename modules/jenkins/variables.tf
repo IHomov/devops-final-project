@@ -27,7 +27,6 @@ variable "chart_version" {
 
 variable "admin_password" {
   type      = string
-  default   = "ChangeMe123!"
   sensitive = true
 }
 

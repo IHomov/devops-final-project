@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: django-app-config
+  labels:
+    app.kubernetes.io/name: django-app
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  DJANGO_SETTINGS_MODULE: {{ .Values.config.djangoSettingsModule | default "app.settings" | quote }}
+  DJANGO_DEBUG: {{ .Values.config.djangoDebug | default "false" | quote }}
+  DJANGO_ALLOWED_HOSTS: {{ .Values.config.djangoAllowedHosts | default "*" | quote }}
+  DB_HOST: {{ .Values.config.dbHost | default "" | quote }}
+  DB_PORT: {{ .Values.config.dbPort | default "5432" | quote }}
+  DB_NAME: {{ .Values.config.dbName | default "postgres" | quote }}
+  DB_USER: {{ .Values.config.dbUser | default "postgres" | quote }}

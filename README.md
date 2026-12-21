@@ -119,3 +119,13 @@ Grafana (моніторинг): kubectl port-forward svc/grafana 3000:80 -n moni
 ## Очищення ресурсів (ВАЖЛИВО)
 
 Після перевірки роботи в AWS обов'язково виконайте terraform destroy, щоб уникнути зайвих витрат. Враховуйте, що повне видалення інфраструктури може зачепити S3-бакет і DynamoDB-таблицю для Terraform state, тому перед повторним запуском потрібно буде відновити/перестворити бекенд.
+
+## Передача секретів 
+
+DJANGO_SECRET_KEY передається через змінні оточення / Kubernetes Secret / Argo CD / Jenkins credentials.
+
+## Known Limitations / Обмеження
+
+- **ECR push permissions:** Роль вузлів EKS (`eks_nodes` у `modules/eks/`) має лише права на читання (`ecr_read`), а окрема IAM-роль для Jenkins у Terraform не створюється. Для роботи стадії `Build & Push with Kaniko` у `Django/Jenkinsfile` потрібно передати в `jenkins_role_arn` готову IRSA/IAM-роль із правами на push в ECR (або прив'язати відповідну політику до ролі воркера/ноди).
+- **Credentials ID and type sync:** У `Django/Jenkinsfile` та JCasC-конфігурації Jenkins (`modules/jenkins/jenkins.tf`) має бути узгоджений ID облікових даних (зараз у пайплайні вказано `github-pat`, а в JCasC — `github-token`), а сам тип credential має відповідати способу автентифікації (`usernamePassword` для `git clone` / `push` по HTTPS або коректно налаштований токен).
+- **GitOps branch push access:** Облікові дані або deploy-ключ, що використовуються на етапі `Update Helm Values in GitOps Repo`, повинні мати права на `push` у цільову гілку GitOps-репозиторію (наприклад, `final-project`).
